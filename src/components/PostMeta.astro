@@ -1,7 +1,6 @@
 ---
 import { Icon } from "astro-icon/components";
 
-import { umamiConfig } from "../config";
 import { formatDateToYYYYMMDD } from "../utils/date-utils";
 import { url, getDir } from "../utils/url-utils";
 
@@ -84,67 +83,33 @@ const className = Astro.props.class;
 </div>
 
 {slug && (
-    <script define:vars={{ slug, umamiConfig }}>
-        // 获取访问量统计
-        async function fetchPageViews(isRetry = false) {
-            if (!umamiConfig.enable) {
-                return;
-            }
-            
+    <script define:vars={{ slug }}>
+        (function () {
+            const key = "ludwekin-vid";
+            let vid = "";
             try {
-                // 调用全局工具获取 Umami 分享数据
-                const { websiteId, token } = await getUmamiShareData(umamiConfig.baseUrl, umamiConfig.shareId);
-                
-                // 第二步：获取统计数据（使用 path 参数过滤特定页面）
-                const currentTimestamp = Date.now();
-                const pagePath = encodeURIComponent(`eq./posts/${slug}/`);
-                const statsUrl = `${umamiConfig.baseUrl}/api/websites/${websiteId}/stats?startAt=0&endAt=${currentTimestamp}&unit=hour&timezone=${encodeURIComponent(umamiConfig.timezone)}&path=${pagePath}`;
-                
-                const statsResponse = await fetch(statsUrl, {
-                    headers: {
-                        'x-umami-share-token': token,
-                        'x-umami-share-context': 'true'
-                    }
-                });
-                
-                if (!statsResponse.ok) {
-                    if (statsResponse.status === 401 && !isRetry) {
-                        clearUmamiShareCache();
-                        return fetchPageViews(true);
-                    }
-                    throw new Error('获取统计数据失败');
+                vid = localStorage.getItem(key) || "";
+                if (!/^[A-Za-z0-9_-]{6,64}$/.test(vid)) {
+                    vid = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+                    localStorage.setItem(key, vid);
                 }
-                
-                const statsData = await statsResponse.json();
-                const pageViews = statsData.pageviews || 0;
-                const visits = statsData.visits || 0;
-                
-                const pageViewsElement = document.getElementById('page-views-count');
-                const visitsElement = document.getElementById('page-visits-count');
-                if (pageViewsElement) {
-                    pageViewsElement.textContent = pageViews.toString();
-                }
-                if (visitsElement) {
-                    visitsElement.textContent = visits.toString();
-                }
-            } catch (error) {
-                console.error('Error fetching page views:', error);
-                const pageViewsElement = document.getElementById('page-views-count');
-                const visitsElement = document.getElementById('page-visits-count');
-                if (pageViewsElement) {
-                    pageViewsElement.textContent = '-';
-                }
-                if (visitsElement) {
-                    visitsElement.textContent = '-';
-                }
-            }
-        }
-
-        // 页面加载完成后获取统计数据
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', fetchPageViews);
-        } else {
-            fetchPageViews();
-        }
+            } catch {}
+            const path = `/posts/${slug}/`;
+            const isPostPage = location.pathname.startsWith("/posts/");
+            const url = isPostPage
+                ? `/api/pv?path=${encodeURIComponent(path)}&vid=${encodeURIComponent(vid)}`
+                : "/api/views";
+            fetch(url, { cache: "no-store" })
+                .then((r) => (r.ok ? r.json() : Promise.reject()))
+                .then((d) => {
+                    const views = isPostPage ? d.views : ((d.views || {})[path] || 0);
+                    const visitors = isPostPage ? d.visitors : ((d.visitors || {})[path] || 0);
+                    const v = document.getElementById("page-views-count");
+                    const u = document.getElementById("page-visits-count");
+                    if (v) v.textContent = String(views ?? 0);
+                    if (u) u.textContent = String(visitors ?? 0);
+                })
+                .catch(() => {});
+        })();
     </script>
 )}

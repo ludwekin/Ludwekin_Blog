@@ -222,6 +222,23 @@ function waitAndSort(mode: SortMode, retries = 0) {
 }
 
 onMount(() => {
+	// 加载本站真实浏览量，供“浏览量排序”使用
+	fetch("/api/views", { cache: "no-store" })
+		.then((r) => (r.ok ? r.json() : Promise.reject()))
+		.then((d) => {
+			const cache: Record<string, { pageViews: number; visitors: number }> = {};
+			for (const [path, views] of Object.entries(d.views || {})) {
+				const slug = String(path).replace(/^\/posts\//, "").replace(/\/$/, "");
+				if (!slug) continue;
+				cache[slug] = {
+					pageViews: Number(views) || 0,
+					visitors: Number((d.visitors || {})[path]) || 0,
+				};
+			}
+			(window as any).umamiCache = cache;
+		})
+		.catch(() => {});
+
 	// 显示跨页 toast
 	const pendingToast = sessionStorage.getItem("sort-toast");
 	if (pendingToast) {

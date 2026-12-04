@@ -1,0 +1,79 @@
+---
+import MainGridLayout from "../layouts/MainGridLayout.astro";
+---
+
+<MainGridLayout title="服务器状态 - ludwekin" description="新加坡服务器 SG-01 的实时运行状态：CPU、内存、磁盘、负载与网络。">
+    <div class="card-base p-6 md:p-8 mb-4">
+        <div class="flex items-center justify-between flex-wrap gap-3 mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-black/90 dark:text-white/90">服务器状态</h1>
+                <p class="text-sm text-black/50 dark:text-white/50 mt-1">Singapore · Tencent Cloud · 43.163.117.238</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-bold text-[var(--primary)]">
+                <span class="inline-block w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+                <span id="status-live">CONNECTING</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <div class="rounded-xl border border-[var(--line-divider)] p-4">
+                <div class="flex justify-between text-sm mb-2"><span>CPU</span><b id="st-cpu" class="text-[var(--primary)]">--%</b></div>
+                <div class="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"><div id="st-cpu-bar" class="h-full bg-[var(--primary)] transition-all duration-500" style="width:0%"></div></div>
+                <div class="text-xs text-black/40 dark:text-white/40 mt-2" id="st-load">LOAD --</div>
+            </div>
+            <div class="rounded-xl border border-[var(--line-divider)] p-4">
+                <div class="flex justify-between text-sm mb-2"><span>内存</span><b id="st-mem" class="text-[var(--primary)]">--%</b></div>
+                <div class="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"><div id="st-mem-bar" class="h-full bg-[var(--primary)] transition-all duration-500" style="width:0%"></div></div>
+                <div class="text-xs text-black/40 dark:text-white/40 mt-2" id="st-mem-info">--</div>
+            </div>
+            <div class="rounded-xl border border-[var(--line-divider)] p-4">
+                <div class="flex justify-between text-sm mb-2"><span>磁盘</span><b id="st-disk" class="text-[var(--primary)]">--%</b></div>
+                <div class="h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"><div id="st-disk-bar" class="h-full bg-[var(--primary)] transition-all duration-500" style="width:0%"></div></div>
+                <div class="text-xs text-black/40 dark:text-white/40 mt-2" id="st-disk-info">--</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="rounded-xl border border-[var(--line-divider)] p-4"><div class="text-xs text-black/40 dark:text-white/40">在线时长</div><div id="st-uptime" class="text-lg font-bold mt-1">--</div></div>
+            <div class="rounded-xl border border-[var(--line-divider)] p-4"><div class="text-xs text-black/40 dark:text-white/40">负载 1m</div><div id="st-load1" class="text-lg font-bold mt-1">--</div></div>
+            <div class="rounded-xl border border-[var(--line-divider)] p-4"><div class="text-xs text-black/40 dark:text-white/40">网络 RX</div><div id="st-rx" class="text-lg font-bold mt-1">--</div></div>
+            <div class="rounded-xl border border-[var(--line-divider)] p-4"><div class="text-xs text-black/40 dark:text-white/40">网络 TX</div><div id="st-tx" class="text-lg font-bold mt-1">--</div></div>
+        </div>
+    </div>
+</MainGridLayout>
+
+<script>
+    (function () {
+        const $ = (id) => document.getElementById(id);
+        const fmtUp = (s) => {
+            if (s == null) return "--";
+            const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+            return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`;
+        };
+        const setBar = (bar, pct) => { if (bar) bar.style.width = Math.max(0, Math.min(100, pct)) + "%"; };
+        async function tick() {
+            try {
+                const r = await fetch("/api/metrics", { cache: "no-store" });
+                if (!r.ok) throw new Error();
+                const d = await r.json();
+                $("st-cpu").textContent = Math.round(d.cpu.pct) + "%";
+                $("st-mem").textContent = Math.round(d.mem.pct) + "%";
+                $("st-disk").textContent = Math.round(d.disk.pct) + "%";
+                setBar($("st-cpu-bar"), d.cpu.pct); setBar($("st-mem-bar"), d.mem.pct); setBar($("st-disk-bar"), d.disk.pct);
+                $("st-load").textContent = `LOAD ${d.cpu.load1.toFixed(2)} / ${d.cpu.load5.toFixed(2)} / ${d.cpu.load15.toFixed(2)}`;
+                $("st-load1").textContent = d.cpu.load1.toFixed(2);
+                $("st-mem-info").textContent = `${(d.mem.used_kb / 1048576).toFixed(1)} / ${(d.mem.total_kb / 1048576).toFixed(1)} GiB`;
+                $("st-disk-info").textContent = `${d.disk.used_gb.toFixed(1)} / ${d.disk.total_gb.toFixed(0)} GB`;
+                $("st-uptime").textContent = fmtUp(d.uptime_sec);
+                $("st-rx").textContent = Math.round(d.net.rx_kbps) + " KB/s";
+                $("st-tx").textContent = Math.round(d.net.tx_kbps) + " KB/s";
+                $("status-live").textContent = "LIVE";
+            } catch {
+                $("status-live").textContent = "OFFLINE";
+            } finally {
+                setTimeout(tick, 3000);
+            }
+        }
+        tick();
+    })();
+</script>

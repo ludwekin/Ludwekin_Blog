@@ -37,5 +37,42 @@ const config = profileConfig;
                 {config.links[0].name}
             </a>}
         </div>
+        <div class="mt-4 pt-4 border-t border-[var(--line-divider)]">
+            <div class="flex items-center justify-center gap-1.5 mb-3">
+                <Icon name="material-symbols:analytics-outline-rounded" class="text-[var(--primary)] text-base"></Icon>
+                <span class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">站点动态</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div class="p-3 rounded-xl bg-[var(--btn-regular-bg)] border border-[var(--line-divider)] text-center">
+                    <div class="text-[0.68rem] font-medium text-neutral-500 dark:text-neutral-400 mb-1">今日访客</div>
+                    <div id="pf-today" class="text-xl font-bold text-[var(--primary)]">--</div>
+                </div>
+                <div class="p-3 rounded-xl bg-[var(--btn-regular-bg)] border border-[var(--line-divider)] text-center">
+                    <div class="text-[0.68rem] font-medium text-neutral-500 dark:text-neutral-400 mb-1">累计访客</div>
+                    <div id="pf-total" class="text-xl font-bold text-[var(--primary)]">--</div>
+                </div>
+            </div>
+            <div class="text-center text-[0.68rem] text-neutral-400 mt-2">你是第 <b id="pf-you" class="text-[var(--primary)]">--</b> 位访客</div>
+        </div>
     </div>
 </div>
+<script>
+    (function () {
+        const key = "ludwekin-vid";
+        let vid;
+        try {
+            vid = localStorage.getItem(key);
+            if (!vid || !/^[A-Za-z0-9_-]{6,64}$/.test(vid)) {
+                vid = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+                localStorage.setItem(key, vid);
+            }
+        } catch {
+            vid = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        }
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+        fetch("/api/visit?vid=" + encodeURIComponent(vid), { cache: "no-store" })
+            .then((r) => r.ok ? r.json() : Promise.reject())
+            .then((d) => { if (d.error) return; set("pf-today", d.today); set("pf-total", d.total); set("pf-you", d.you); })
+            .catch(() => {});
+    })();
+</script>

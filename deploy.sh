@@ -11,6 +11,8 @@ TAR="/tmp/ludwekin-besty-dist.tar.gz"
 cd "$ROOT"
 
 if [ "${1:-}" != "--no-build" ]; then
+  echo "== 同步浏览量排行 =="
+  node scripts/fetch-views.mjs || true
   echo "== 构建 =="
   npm run build
 fi

@@ -64,6 +64,10 @@ export const navBarConfig: NavBarConfig = {
 		LinkPreset.Friends,
 		LinkPreset.Works,
 		{
+			name: "状态",
+			url: "/status/",
+		},
+		{
 			name: "联系我",
 			url: "/contact/",
 		},
