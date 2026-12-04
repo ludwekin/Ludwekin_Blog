@@ -37,3 +37,8 @@ ori
 
 # Claude 配置文件夹
 .claude
+
+# backend runtime data
+backend/site-state.json
+backend/github-cache.json
+backend/blog-posts/

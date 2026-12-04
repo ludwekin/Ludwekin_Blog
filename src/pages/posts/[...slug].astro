@@ -10,6 +10,7 @@ import { getDir, getPostUrlBySlug } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
 import { licenseConfig } from "src/config";
 import PostMetadata from "../../components/PostMeta.astro";
+import CommentSection from "../../components/CommentSection.astro";
 import ImageWrapper from "../../components/misc/ImageWrapper.astro";
 import { profileConfig, siteConfig } from "../../config";
 import { formatDateToYYYYMMDD } from "../../utils/date-utils";
@@ -278,5 +279,7 @@ const jsonLd = {
             </div>}
         </a>
     </div>
+
+    <CommentSection slug={entry.slug} />
 
 </MainGridLayout>

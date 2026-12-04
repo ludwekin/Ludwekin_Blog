@@ -13,6 +13,8 @@ cd "$ROOT"
 if [ "${1:-}" != "--no-build" ]; then
   echo "== 同步浏览量排行 =="
   node scripts/fetch-views.mjs || true
+  echo "== 同步 GitHub 贡献图 =="
+  node scripts/fetch-github-contributions.mjs || true
   echo "== 构建 =="
   npm run build
 fi

@@ -48,6 +48,16 @@ pnpm build    # 产出 dist/
 | `src/components/widget/` | 侧栏小组件（个人资料、标签、访客信息等） |
 | `public/` | 静态资源（图片、favicon 等） |
 
+## 动态功能后端
+
+访客统计、文章浏览量、评论、服务器状态等动态能力由 `backend/metrics_daemon.py` 提供：
+
+- 监听 `127.0.0.1:8090`，由 nginx 将 `/api/` 反向代理到该端口
+- 使用 Python 标准库，无需额外依赖
+- 运行态数据保存在 `site-state.json`（访客、浏览量、评论）
+- systemd 示例见 `backend/personal-metrics.service`
+- 前端相关文件：`src/components/widget/VisitorInfo.astro`、`src/components/widget/Profile.astro`、`src/components/CommentSection.astro`、`src/pages/status.astro`
+
 ## 常用命令
 
 ```bash

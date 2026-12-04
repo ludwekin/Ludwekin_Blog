@@ -61,7 +61,6 @@ export const navBarConfig: NavBarConfig = {
 	links: [
 		LinkPreset.Home,
 		LinkPreset.Archive,
-		LinkPreset.Friends,
 		LinkPreset.Works,
 		{
 			name: "状态",
