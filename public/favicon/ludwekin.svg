@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" fill="#070d14"/>
+  <path d="M64 0v18L46 0z" fill="#0f2b2c"/>
+  <path d="M0 0h2v12H0zM0 0h12v2H0z" fill="#3ce0d2" opacity=".8"/>
+  <path d="M64 64h-2v-12h2zM64 64h-12v-2h12z" fill="#3ce0d2" opacity=".8"/>
+  <text x="32" y="44" text-anchor="middle" font-family="monospace" font-size="34" font-weight="700" fill="#3ce0d2">L</text>
+  <line x1="20" y1="52" x2="44" y2="52" stroke="#1f4b4e" stroke-width="1"/>
+</svg>
