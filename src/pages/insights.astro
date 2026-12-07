@@ -1,0 +1,133 @@
+---
+import MainGridLayout from "../layouts/MainGridLayout.astro";
+---
+
+<MainGridLayout title="访客数据 - ludwekin" description="实时在线人数、访客来源与站点浏览数据。">
+    <div class="card-base p-6 md:p-8 mb-4">
+        <div class="flex items-center justify-between flex-wrap gap-3 mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-black/90 dark:text-white/90">访客数据</h1>
+                <p class="text-sm text-black/50 dark:text-white/50 mt-1">实时在线与访问来源</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-bold text-[var(--primary)]">
+                <span class="inline-block w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+                <span>LIVE</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <div class="rounded-xl border border-[var(--line-divider)] p-4">
+                <div class="text-xs text-black/40 dark:text-white/40">当前在线</div>
+                <div id="in-online" class="text-2xl font-bold text-[var(--primary)] mt-1">--</div>
+            </div>
+            <div class="rounded-xl border border-[var(--line-divider)] p-4">
+                <div class="text-xs text-black/40 dark:text-white/40">今日访客</div>
+                <div id="in-today" class="text-2xl font-bold mt-1">--</div>
+            </div>
+            <div class="rounded-xl border border-[var(--line-divider)] p-4">
+                <div class="text-xs text-black/40 dark:text-white/40">累计访客</div>
+                <div id="in-total" class="text-2xl font-bold mt-1">--</div>
+            </div>
+            <div class="rounded-xl border border-[var(--line-divider)] p-4">
+                <div class="text-xs text-black/40 dark:text-white/40">总浏览量</div>
+                <div id="in-views" class="text-2xl font-bold mt-1">--</div>
+            </div>
+        </div>
+
+        <h2 class="text-lg font-bold mb-3 text-black/80 dark:text-white/80">访问来源</h2>
+        <div id="in-sources" class="space-y-3">
+            <div class="text-sm text-black/40 dark:text-white/40">加载中…</div>
+        </div>
+    </div>
+</MainGridLayout>
+
+<script>
+    (function () {
+        const $ = (id) => document.getElementById(id);
+        const key = "ludwekin-vid";
+        let vid = "";
+        try {
+            vid = localStorage.getItem(key) || "";
+            if (!/^[A-Za-z0-9_-]{6,64}$/.test(vid)) {
+                vid = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+                localStorage.setItem(key, vid);
+            }
+        } catch {
+            vid = "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        }
+
+        const labels = {
+            direct: "直接访问",
+            "github.com": "GitHub",
+            "google.com": "Google",
+            "www.google.com": "Google",
+            "bing.com": "Bing",
+            "baidu.com": "百度",
+            "t.co": "Twitter / X",
+            "x.com": "Twitter / X",
+            "weibo.com": "微博",
+            "zhihu.com": "知乎",
+        };
+        const label = (host) => labels[host] || host;
+
+        let sourceData = [];
+
+        function renderSources() {
+            const box = $("in-sources");
+            if (!box) return;
+            box.replaceChildren();
+            if (!sourceData.length) {
+                const empty = document.createElement("div");
+                empty.className = "text-sm text-black/40 dark:text-white/40";
+                empty.textContent = "暂无来源数据";
+                box.appendChild(empty);
+                return;
+            }
+            const max = Math.max(...sourceData.map((s) => s.count), 1);
+            for (const s of sourceData) {
+                const row = document.createElement("div");
+                const head = document.createElement("div");
+                head.className = "flex justify-between text-sm mb-1";
+                const name = document.createElement("span");
+                name.textContent = label(s.host);
+                const count = document.createElement("b");
+                count.textContent = String(s.count);
+                head.appendChild(name);
+                head.appendChild(count);
+                const track = document.createElement("div");
+                track.className = "h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden";
+                const bar = document.createElement("div");
+                bar.className = "h-full bg-[var(--primary)] transition-all duration-500";
+                bar.style.width = Math.max(4, Math.round((s.count / max) * 100)) + "%";
+                track.appendChild(bar);
+                row.appendChild(head);
+                row.appendChild(track);
+                box.appendChild(row);
+            }
+        }
+
+        async function load() {
+            try {
+                const ref = document.referrer || "";
+                const p = await fetch(`/api/presence?vid=${encodeURIComponent(vid)}&ref=${encodeURIComponent(ref)}`, { cache: "no-store" }).then((r) => r.json());
+                if (typeof p.online === "number") $("in-online").textContent = String(p.online);
+                sourceData = p.sources || [];
+                renderSources();
+            } catch {}
+            try {
+                const v = await fetch(`/api/visit?vid=${encodeURIComponent(vid)}`, { cache: "no-store" }).then((r) => r.json());
+                if (!v.error) {
+                    $("in-today").textContent = String(v.today);
+                    $("in-total").textContent = String(v.total);
+                }
+            } catch {}
+            try {
+                const d = await fetch("/api/views", { cache: "no-store" }).then((r) => r.json());
+                $("in-views").textContent = String(d.total || 0);
+            } catch {}
+        }
+
+        load();
+        setInterval(load, 30000);
+    })();
+</script>

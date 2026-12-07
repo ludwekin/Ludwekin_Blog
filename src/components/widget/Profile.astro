@@ -52,7 +52,10 @@ const config = profileConfig;
                     <div id="pf-total" class="text-xl font-bold text-[var(--primary)]">--</div>
                 </div>
             </div>
-            <div class="text-center text-[0.68rem] text-neutral-400 mt-2">你是第 <b id="pf-you" class="text-[var(--primary)]">--</b> 位访客</div>
+            <div class="text-center text-[0.68rem] text-neutral-400 mt-2">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse mr-1 align-middle"></span>当前在线 <b id="pf-online" class="text-[var(--primary)]">--</b> 人
+            </div>
+            <div class="text-center text-[0.68rem] text-neutral-400 mt-1">你是第 <b id="pf-you" class="text-[var(--primary)]">--</b> 位访客</div>
         </div>
     </div>
 </div>
@@ -74,5 +77,15 @@ const config = profileConfig;
             .then((r) => r.ok ? r.json() : Promise.reject())
             .then((d) => { if (d.error) return; set("pf-today", d.today); set("pf-total", d.total); set("pf-you", d.you); })
             .catch(() => {});
+        const ping = () => {
+            const ref = typeof document !== "undefined" ? document.referrer || "" : "";
+            fetch("/api/presence?vid=" + encodeURIComponent(vid) + "&ref=" + encodeURIComponent(ref), { cache: "no-store" })
+                .then((r) => r.ok ? r.json() : Promise.reject())
+                .then((d) => { if (typeof d.online === "number") set("pf-online", d.online); })
+                .catch(() => {});
+        };
+        ping();
+        setInterval(ping, 60000);
+        document.addEventListener("visibilitychange", () => { if (!document.hidden) ping(); });
     })();
 </script>

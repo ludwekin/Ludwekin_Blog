@@ -67,6 +67,14 @@ export const navBarConfig: NavBarConfig = {
 			url: "/status/",
 		},
 		{
+			name: "数据",
+			url: "/insights/",
+		},
+		{
+			name: "留言板",
+			url: "/guestbook/",
+		},
+		{
 			name: "联系我",
 			url: "/contact/",
 		},

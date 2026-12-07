@@ -1,0 +1,124 @@
+---
+import MainGridLayout from "../layouts/MainGridLayout.astro";
+---
+
+<MainGridLayout title="留言板 - ludwekin" description="给 ludwekin 留一句话。">
+    <div class="card-base p-6 md:p-8">
+        <div class="flex items-center justify-between gap-3 mb-2">
+            <h1 class="text-2xl font-bold text-black/90 dark:text-white/90">留言板</h1>
+            <span class="text-sm text-black/40 dark:text-white/40"><b id="gb-count">0</b> 条留言</span>
+        </div>
+        <p class="text-sm text-black/50 dark:text-white/50 mb-6">随便说点什么，技术、项目、或者只是打个招呼。</p>
+
+        <form id="gb-form" class="space-y-3 mb-8">
+            <input id="gb-name" maxlength="30" placeholder="昵称" required
+                class="w-full rounded-xl border border-[var(--line-divider)] bg-transparent px-3 py-2 text-sm outline-none focus:border-[var(--primary)] transition" />
+            <textarea id="gb-content" maxlength="1000" rows="3" placeholder="留言内容…" required
+                class="w-full rounded-xl border border-[var(--line-divider)] bg-transparent px-3 py-2 text-sm outline-none focus:border-[var(--primary)] transition resize-y"></textarea>
+            <div class="flex items-center justify-between gap-3">
+                <span id="gb-msg" class="text-xs text-black/40 dark:text-white/40"></span>
+                <button type="submit" class="btn-regular rounded-lg px-4 h-9 font-bold active:scale-95">留下留言</button>
+            </div>
+        </form>
+
+        <div id="gb-list" class="space-y-4">
+            <div class="text-sm text-black/40 dark:text-white/40">加载中…</div>
+        </div>
+    </div>
+</MainGridLayout>
+
+<script>
+    (function () {
+        const form = document.getElementById("gb-form");
+        const nameInput = document.getElementById("gb-name");
+        const contentInput = document.getElementById("gb-content");
+        const msg = document.getElementById("gb-msg");
+        const listEl = document.getElementById("gb-list");
+        const countEl = document.getElementById("gb-count");
+
+        try {
+            const saved = localStorage.getItem("ludwekin-gb-name");
+            if (saved && nameInput) nameInput.value = saved;
+        } catch {}
+
+        function timeAgo(ts) {
+            const diff = Date.now() / 1000 - ts;
+            if (diff < 60) return "刚刚";
+            if (diff < 3600) return Math.floor(diff / 60) + " 分钟前";
+            if (diff < 86400) return Math.floor(diff / 3600) + " 小时前";
+            if (diff < 86400 * 30) return Math.floor(diff / 86400) + " 天前";
+            return new Date(ts * 1000).toLocaleDateString("zh-CN");
+        }
+
+        function render(items) {
+            if (!listEl) return;
+            listEl.replaceChildren();
+            if (countEl) countEl.textContent = String(items.length);
+            if (!items.length) {
+                const empty = document.createElement("div");
+                empty.className = "text-sm text-black/40 dark:text-white/40 text-center py-6";
+                empty.textContent = "还没有留言，来写第一条吧。";
+                listEl.appendChild(empty);
+                return;
+            }
+            for (const m of items) {
+                const card = document.createElement("div");
+                card.className = "rounded-xl border border-[var(--line-divider)] p-4";
+                const head = document.createElement("div");
+                head.className = "flex items-center justify-between gap-3 mb-2";
+                const who = document.createElement("div");
+                who.className = "font-bold text-sm text-[var(--primary)]";
+                who.textContent = m.name;
+                const when = document.createElement("div");
+                when.className = "text-xs text-black/35 dark:text-white/35";
+                when.textContent = timeAgo(m.ts);
+                head.appendChild(who);
+                head.appendChild(when);
+                const body = document.createElement("div");
+                body.className = "text-sm text-black/75 dark:text-white/75 whitespace-pre-wrap break-words";
+                body.textContent = m.content;
+                card.appendChild(head);
+                card.appendChild(body);
+                listEl.appendChild(card);
+            }
+        }
+
+        async function load() {
+            try {
+                const r = await fetch("/api/guestbook", { cache: "no-store" });
+                const d = await r.json();
+                render(d.messages || []);
+            } catch {
+                if (msg) msg.textContent = "留言加载失败";
+            }
+        }
+
+        form?.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const name = nameInput.value.trim();
+            const content = contentInput.value.trim();
+            if (!name || !content) return;
+            if (msg) msg.textContent = "发送中…";
+            try {
+                const r = await fetch("/api/guestbook", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, content }),
+                });
+                const d = await r.json();
+                if (!r.ok || d.error) {
+                    if (msg) msg.textContent = d.error || "发送失败";
+                    return;
+                }
+                try { localStorage.setItem("ludwekin-gb-name", name); } catch {}
+                contentInput.value = "";
+                if (msg) msg.textContent = "已留言";
+                render(d.messages || []);
+            } catch {
+                if (msg) msg.textContent = "网络错误，发送失败";
+            }
+        });
+
+        load();
+    })();
+</script>
